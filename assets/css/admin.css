@@ -99,3 +99,21 @@
 .epk-completeness-badge.epk-score-2,
 .epk-completeness-badge.epk-score-1,
 .epk-completeness-badge.epk-score-0 { background: #ffcdd2; color: #b71c1c; }
+
+/* Outreach column badge */
+.epk-outreach-badge {
+	display: inline-block;
+	padding: 2px 8px;
+	border-radius: 999px;
+	font-size: 12px;
+	font-weight: 600;
+	background: #e3f2fd;
+	color: #1565c0;
+}
+.epk-outreach-badge.epk-outreach-booked { background: #c8e6c9; color: #1b5e20; }
+.epk-outreach-badge.epk-outreach-none { background: transparent; color: #999; font-weight: 400; }
+
+/* Outreach repeater — status select styling */
+.epk-repeater-table select.widefat {
+	min-width: 90px;
+}

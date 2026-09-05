@@ -73,6 +73,7 @@ class WP_EPK_Admin {
 			$new[ $key ] = $label;
 			if ( 'title' === $key ) {
 				$new['epk_completeness'] = __( 'EPK Completeness', 'wp-epk' );
+				$new['epk_outreach']     = __( 'Outreach', 'wp-epk' );
 			}
 		}
 		return $new;
@@ -82,15 +83,40 @@ class WP_EPK_Admin {
 	 * Render completeness column — count populated sections out of the standard six.
 	 */
 	public static function render_column( $column, $post_id ) {
-		if ( 'epk_completeness' !== $column ) {
-			return;
+		if ( 'epk_completeness' === $column ) {
+			$score = self::completeness_score( $post_id );
+			printf(
+				'<span class="epk-completeness-badge epk-score-%1$d">%1$d / %2$d</span>',
+				(int) $score['done'],
+				(int) $score['total']
+			);
+		} elseif ( 'epk_outreach' === $column ) {
+			$log   = get_post_meta( $post_id, '_epk_outreach_log', true );
+			$count = is_array( $log ) ? count( $log ) : 0;
+			if ( $count > 0 ) {
+				// Count statuses for a quick summary.
+				$booked = 0;
+				foreach ( $log as $entry ) {
+					if ( isset( $entry['status'] ) && 'booked' === $entry['status'] ) {
+						++$booked;
+					}
+				}
+				if ( $booked > 0 ) {
+					printf(
+						'<span class="epk-outreach-badge epk-outreach-booked">%d venues, %d booked</span>',
+						$count,
+						$booked
+					);
+				} else {
+					printf(
+						'<span class="epk-outreach-badge">%d venues</span>',
+						$count
+					);
+				}
+			} else {
+				echo '<span class="epk-outreach-badge epk-outreach-none">&mdash;</span>';
+			}
 		}
-		$score = self::completeness_score( $post_id );
-		printf(
-			'<span class="epk-completeness-badge epk-score-%1$d">%1$d / %2$d</span>',
-			(int) $score['done'],
-			(int) $score['total']
-		);
 	}
 
 	/**

@@ -37,6 +37,13 @@
 					var $input;
 					if (col.type === 'textarea') {
 						$input = $('<textarea rows="2" class="widefat">').val(val);
+					} else if (col.type === 'select' && col.options) {
+						$input = $('<select class="widefat">');
+						$.each(col.options, function (optVal, optLabel) {
+							var $opt = $('<option>').val(optVal).text(optLabel);
+							if (optVal === val) $opt.prop('selected', true);
+							$input.append($opt);
+						});
 					} else {
 						$input = $('<input class="widefat">').attr('type', col.type || 'text').val(val);
 					}

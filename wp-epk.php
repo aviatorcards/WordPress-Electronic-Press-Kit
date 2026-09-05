@@ -36,6 +36,7 @@ require_once WP_EPK_DIR . 'includes/class-wp-epk-shortcode.php';
 require_once WP_EPK_DIR . 'includes/class-wp-epk-template.php';
 require_once WP_EPK_DIR . 'includes/class-wp-epk-admin.php';
 require_once WP_EPK_DIR . 'includes/class-wp-epk-block.php';
+require_once WP_EPK_DIR . 'includes/class-wp-epk-rest.php';
 
 /**
  * Activation hook: register CPT then flush rewrite rules so /epk/ permalinks work immediately.

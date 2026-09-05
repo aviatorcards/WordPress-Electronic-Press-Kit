@@ -1,0 +1,13 @@
+# WordPress EPK base URL (no trailing slash).
+wp_base_url: "https://letsbesharp.com"
+
+# EPK artist post ID.
+artist_id: 55
+
+# Gemini API key (get one at https://aistudio.google.com/apikey).
+gemini_api_key: "YOUR_GEMINI_API_KEY_HERE"
+
+# Optional: WP credentials for posting outreach results back.
+# Create an Application Password at Users → Profile → Application Passwords.
+# wp_user: "your-username"
+# wp_app_password: "xxxx xxxx xxxx xxxx xxxx xxxx"

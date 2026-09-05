@@ -51,6 +51,7 @@ final class WP_EPK {
 		WP_EPK_Template::init();
 		WP_EPK_Admin::init();
 		WP_EPK_Block::init();
+		WP_EPK_REST::init();
 	}
 
 	/**
@@ -85,6 +86,8 @@ final class WP_EPK {
 			'_epk_bio_short',
 			'_epk_bio_medium',
 			'_epk_bio_full',
+			'_epk_genres',
+			'_epk_lineup',
 			// Contact.
 			'_epk_contact_name',
 			'_epk_contact_role',
@@ -103,6 +106,8 @@ final class WP_EPK {
 			'_epk_tech_rider_id',
 			'_epk_input_list',
 			'_epk_tech_notes',
+			// Outreach CRM.
+			'_epk_outreach_log',
 		);
 	}
 }

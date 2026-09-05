@@ -39,6 +39,7 @@ class WP_EPK_Meta {
 		add_meta_box( 'epk_tech_rider', __( '5. Technical Rider & Stage Plot', 'wp-epk' ), array( __CLASS__, 'render_tech_rider' ), WP_EPK_CPT, 'normal', 'default' );
 		add_meta_box( 'epk_contact', __( '6. Contact Information', 'wp-epk' ), array( __CLASS__, 'render_contact' ), WP_EPK_CPT, 'side', 'high' );
 		add_meta_box( 'epk_social', __( 'Social Media Links', 'wp-epk' ), array( __CLASS__, 'render_social_links' ), WP_EPK_CPT, 'side', 'default' );
+		add_meta_box( 'epk_outreach', __( '7. Outreach / Gigs Contacted', 'wp-epk' ), array( __CLASS__, 'render_outreach' ), WP_EPK_CPT, 'normal', 'low' );
 	}
 
 	/* ----------------------------------------------------------------------
@@ -55,6 +56,9 @@ class WP_EPK_Meta {
 		$short  = get_post_meta( $post->ID, '_epk_bio_short', true );
 		$medium = get_post_meta( $post->ID, '_epk_bio_medium', true );
 		$full   = get_post_meta( $post->ID, '_epk_bio_full', true );
+		$genres = get_post_meta( $post->ID, '_epk_genres', true );
+		$lineup = get_post_meta( $post->ID, '_epk_lineup', true );
+		$lineup = is_array( $lineup ) ? $lineup : array();
 		?>
 		<p class="description"><?php esc_html_e( 'Provide three bio lengths so promoters can grab the right one for any context.', 'wp-epk' ); ?></p>
 
@@ -85,7 +89,26 @@ class WP_EPK_Meta {
 			);
 			?>
 		</p>
+
+		<h3><?php esc_html_e( 'Genres', 'wp-epk' ); ?></h3>
+		<p>
+			<label for="epk_genres"><strong><?php esc_html_e( 'Genres (comma-separated)', 'wp-epk' ); ?></strong></label><br>
+			<input type="text" id="epk_genres" name="epk_genres" value="<?php echo esc_attr( $genres ); ?>" class="large-text" placeholder="<?php esc_attr_e( 'e.g. 80s, 90s, 2000s Party Rock/Pop', 'wp-epk' ); ?>">
+			<span class="description"><?php esc_html_e( 'Used by the REST API for venue-matching and outreach tools.', 'wp-epk' ); ?></span>
+		</p>
+
+		<h3><?php esc_html_e( 'Lineup', 'wp-epk' ); ?></h3>
+		<p class="description"><?php esc_html_e( 'List each member and their instrument(s).', 'wp-epk' ); ?></p>
 		<?php
+		self::render_repeater(
+			'epk_lineup',
+			array(
+				array( 'key' => 'name',       'label' => __( 'Name', 'wp-epk' ),         'type' => 'text' ),
+				array( 'key' => 'instrument', 'label' => __( 'Instrument(s)', 'wp-epk' ), 'type' => 'text' ),
+			),
+			$lineup,
+			__( 'Add Member', 'wp-epk' )
+		);
 	}
 
 	/**
@@ -306,6 +329,47 @@ class WP_EPK_Meta {
 		}
 	}
 
+	/**
+	 * Section 7 — Outreach / Gigs Contacted.
+	 *
+	 * @param WP_Post $post Current post.
+	 */
+	public static function render_outreach( $post ) {
+		$log = get_post_meta( $post->ID, '_epk_outreach_log', true );
+		$log = is_array( $log ) ? $log : array();
+		?>
+		<p class="description">
+			<?php esc_html_e( 'Track venue outreach, match scores, and booking status. Entries can also be created via the REST API from external tools.', 'wp-epk' ); ?>
+		</p>
+		<?php
+		self::render_repeater(
+			'epk_outreach_log',
+			array(
+				array( 'key' => 'venue_name',     'label' => __( 'Venue', 'wp-epk' ),         'type' => 'text' ),
+				array( 'key' => 'venue_city',     'label' => __( 'City', 'wp-epk' ),          'type' => 'text' ),
+				array( 'key' => 'contact_name',   'label' => __( 'Contact', 'wp-epk' ),       'type' => 'text' ),
+				array( 'key' => 'contact_email',  'label' => __( 'Email', 'wp-epk' ),         'type' => 'email' ),
+				array( 'key' => 'match_score',    'label' => __( 'Score', 'wp-epk' ),         'type' => 'number' ),
+				array(
+					'key'     => 'status',
+					'label'   => __( 'Status', 'wp-epk' ),
+					'type'    => 'select',
+					'options' => array(
+						'lead'     => __( 'Lead', 'wp-epk' ),
+						'emailed'  => __( 'Emailed', 'wp-epk' ),
+						'replied'  => __( 'Replied', 'wp-epk' ),
+						'booked'   => __( 'Booked', 'wp-epk' ),
+						'declined' => __( 'Declined', 'wp-epk' ),
+					),
+				),
+				array( 'key' => 'date_contacted', 'label' => __( 'Date', 'wp-epk' ),          'type' => 'date' ),
+				array( 'key' => 'notes',          'label' => __( 'Notes', 'wp-epk' ),         'type' => 'textarea' ),
+			),
+			$log,
+			__( 'Add Outreach Entry', 'wp-epk' )
+		);
+	}
+
 	/* ----------------------------------------------------------------------
 	 * SHARED RENDER HELPERS
 	 * ------------------------------------------------------------------- */
@@ -410,6 +474,10 @@ class WP_EPK_Meta {
 		self::save_text( $post_id, '_epk_bio_short', 'epk_bio_short' );
 		self::save_text( $post_id, '_epk_bio_medium', 'epk_bio_medium' );
 		self::save_html( $post_id, '_epk_bio_full', 'epk_bio_full' );
+		self::save_text( $post_id, '_epk_genres', 'epk_genres' );
+
+		// Lineup repeater.
+		self::save_repeater( $post_id, '_epk_lineup', 'epk_lineup', array( 'name', 'instrument' ) );
 
 		// Contact.
 		self::save_text(  $post_id, '_epk_contact_name',  'epk_contact_name' );
@@ -436,6 +504,9 @@ class WP_EPK_Meta {
 		self::save_repeater( $post_id, '_epk_notable_shows',    'epk_notable_shows',    array( 'date', 'venue', 'city', 'supporting' ) );
 		self::save_repeater( $post_id, '_epk_social_metrics',   'epk_social_metrics',   array( 'label', 'value' ) );
 		self::save_repeater( $post_id, '_epk_input_list',       'epk_input_list',       array( 'channel', 'source', 'mic', 'notes' ) );
+
+		// Outreach CRM.
+		self::save_repeater( $post_id, '_epk_outreach_log', 'epk_outreach_log', array( 'venue_name', 'venue_city', 'contact_name', 'contact_email', 'match_score', 'status', 'date_contacted', 'email_draft', 'notes' ) );
 
 		// Social links — associative array of platform => url.
 		if ( isset( $_POST['epk_social_links'] ) && is_array( $_POST['epk_social_links'] ) ) {
