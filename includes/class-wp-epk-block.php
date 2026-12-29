@@ -26,6 +26,15 @@ class WP_EPK_Block {
 			return;
 		}
 
+		// Register editor script before the block so the editor can enqueue it.
+		wp_register_script(
+			'wp-epk-block-editor',
+			WP_EPK_URL . 'assets/js/block.js',
+			array( 'wp-blocks', 'wp-element', 'wp-i18n', 'wp-components', 'wp-block-editor', 'wp-data', 'wp-api-fetch', 'wp-server-side-render' ),
+			WP_EPK_VERSION,
+			true
+		);
+
 		register_block_type(
 			'wp-epk/press-kit',
 			array(
@@ -38,15 +47,6 @@ class WP_EPK_Block {
 				'editor_script'   => 'wp-epk-block-editor',
 			)
 		);
-
-		// Register editor script (registered, not enqueued — WP enqueues for blocks automatically).
-		wp_register_script(
-			'wp-epk-block-editor',
-			WP_EPK_URL . 'assets/js/block.js',
-			array( 'wp-blocks', 'wp-element', 'wp-i18n', 'wp-components', 'wp-data', 'wp-server-side-render' ),
-			WP_EPK_VERSION,
-			true
-		);
 	}
 
 	/**
@@ -57,6 +57,9 @@ class WP_EPK_Block {
 		$sections = isset( $attrs['sections'] ) ? sanitize_text_field( $attrs['sections'] ) : 'all';
 		if ( ! $id ) {
 			return '<p><em>' . esc_html__( 'Select a press kit in the block sidebar.', 'wp-epk' ) . '</em></p>';
+		}
+		if ( ! WP_EPK::current_user_can_view( $id ) && ! current_user_can( 'edit_post', $id ) ) {
+			return '';
 		}
 		$shortcode = sprintf( '[epk id="%d" sections="%s"]', $id, esc_attr( $sections ) );
 		return do_shortcode( $shortcode );

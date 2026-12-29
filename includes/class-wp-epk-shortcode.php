@@ -42,7 +42,7 @@ class WP_EPK_Shortcode {
 		);
 
 		$post_id = self::resolve_post_id( $atts );
-		if ( ! $post_id ) {
+		if ( ! $post_id || ! WP_EPK::current_user_can_view( $post_id ) ) {
 			return '';
 		}
 
@@ -67,8 +67,19 @@ class WP_EPK_Shortcode {
 			return ( get_post_type( $id ) === WP_EPK_CPT ) ? $id : 0;
 		}
 		if ( ! empty( $atts['slug'] ) ) {
-			$post = get_page_by_path( sanitize_title( $atts['slug'] ), OBJECT, WP_EPK_CPT );
-			return $post ? $post->ID : 0;
+			$status = current_user_can( 'edit_posts' )
+				? array( 'publish', 'private', 'draft', 'pending', 'future' )
+				: 'publish';
+			$posts  = get_posts(
+				array(
+					'name'             => sanitize_title( $atts['slug'] ),
+					'post_type'        => WP_EPK_CPT,
+					'post_status'      => $status,
+					'posts_per_page'   => 1,
+					'suppress_filters' => true,
+				)
+			);
+			return ! empty( $posts ) ? (int) $posts[0]->ID : 0;
 		}
 		// Fall back to current post in the loop.
 		$current = get_post();

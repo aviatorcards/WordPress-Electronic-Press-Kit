@@ -49,6 +49,9 @@ class WP_EPK_Template {
 	public static function append_epk_to_content( $content ) {
 		if ( is_singular( WP_EPK_CPT ) && in_the_loop() && is_main_query() ) {
 			$post_id = get_the_ID();
+			if ( ! WP_EPK::current_user_can_view( $post_id ) ) {
+				return $content;
+			}
 			ob_start();
 			self::render_epk( $post_id );
 			$content .= ob_get_clean();
@@ -60,7 +63,7 @@ class WP_EPK_Template {
 	 * Enqueue public CSS only on EPK CPT pages or when shortcode is in play.
 	 */
 	public static function enqueue_assets() {
-		if ( is_singular( WP_EPK_CPT ) || self::current_post_has_epk_shortcode() ) {
+		if ( is_singular( WP_EPK_CPT ) || self::current_post_has_epk_shortcode() || self::current_post_has_epk_block() ) {
 			wp_enqueue_style(
 				'wp-epk-public',
 				WP_EPK_URL . 'assets/css/public.css',
@@ -73,6 +76,16 @@ class WP_EPK_Template {
 	private static function current_post_has_epk_shortcode() {
 		$post = get_post();
 		return $post && has_shortcode( $post->post_content, 'epk' );
+	}
+
+	/**
+	 * Whether the current post contains the Press Kit block.
+	 *
+	 * @return bool
+	 */
+	private static function current_post_has_epk_block() {
+		$post = get_post();
+		return $post && function_exists( 'has_block' ) && has_block( 'wp-epk/press-kit', $post );
 	}
 
 	/**
@@ -92,7 +105,7 @@ class WP_EPK_Template {
 
 	public static function render_epk( $post_id, $sections = null ) {
 		$post_id = absint( $post_id );
-		if ( ! $post_id ) {
+		if ( ! $post_id || ! WP_EPK::current_user_can_view( $post_id ) ) {
 			return;
 		}
 		// Prevent double-render: a section filter (e.g. "all") collapses to the same key.
@@ -121,7 +134,7 @@ class WP_EPK_Template {
 		echo '<div class="epk-actions">';
 		echo '<button type="button" class="epk-print" onclick="window.print()">' . esc_html__( 'Print this Press Kit', 'wp-epk' ) . '</button>';
 		$rider_id = absint( get_post_meta( $post_id, '_epk_tech_rider_id', true ) );
-		if ( $rider_id ) {
+		if ( WP_EPK::is_usable_attachment( $rider_id ) ) {
 			$url = wp_get_attachment_url( $rider_id );
 			if ( $url ) {
 				echo ' <a class="epk-rider-link" href="' . esc_url( $url ) . '" download>' . esc_html__( 'Download Tech Rider', 'wp-epk' ) . '</a>';
@@ -191,7 +204,10 @@ class WP_EPK_Template {
 		echo '<h3>' . esc_html__( 'Photos', 'wp-epk' ) . '</h3>';
 		echo '<div class="epk-photo-gallery">';
 		foreach ( $ids as $id ) {
-			$id    = absint( $id );
+			$id = absint( $id );
+			if ( ! WP_EPK::is_usable_attachment( $id, 'image' ) ) {
+				continue;
+			}
 			$full  = wp_get_attachment_image_url( $id, 'full' );
 			$thumb = wp_get_attachment_image( $id, 'medium_large', false, array( 'class' => 'epk-gallery-img', 'loading' => 'lazy' ) );
 			if ( $full && $thumb ) {
@@ -227,10 +243,10 @@ class WP_EPK_Template {
 
 		// Embed first audio/video for convenience.
 		$first = is_array( $rows ) ? reset( $rows ) : null;
-		if ( $first && ! empty( $first['url'] ) ) {
+		if ( $first && ! empty( $first['url'] ) && WP_EPK::is_allowed_embed_url( $first['url'] ) ) {
 			$embed = wp_oembed_get( $first['url'] );
 			if ( $embed ) {
-				echo '<div class="epk-embed">' . $embed . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped — wp_oembed_get is sanitized.
+				echo '<div class="epk-embed">' . wp_kses_post( $embed ) . '</div>';
 			}
 		}
 
@@ -335,7 +351,7 @@ class WP_EPK_Template {
 		echo '<section class="epk-section epk-section-tech">';
 		echo '<h3>' . esc_html__( 'Technical Rider & Stage Plot', 'wp-epk' ) . '</h3>';
 
-		if ( $plot ) {
+		if ( $plot && WP_EPK::is_usable_attachment( $plot, 'image' ) ) {
 			$img = wp_get_attachment_image( $plot, 'large', false, array( 'class' => 'epk-stage-plot' ) );
 			if ( $img ) {
 				echo '<figure class="epk-stage-plot-figure">';
@@ -367,7 +383,7 @@ class WP_EPK_Template {
 			echo '<div class="epk-tech-notes">' . wpautop( esc_html( $notes ) ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped — esc_html applied.
 		}
 
-		if ( $rider ) {
+		if ( $rider && WP_EPK::is_usable_attachment( $rider ) ) {
 			$url = wp_get_attachment_url( $rider );
 			if ( $url ) {
 				echo '<p><a class="epk-rider-button" href="' . esc_url( $url ) . '" target="_blank" rel="noopener">' . esc_html__( 'Download full Tech Rider (PDF)', 'wp-epk' ) . '</a></p>';

@@ -3,7 +3,7 @@
  * Plugin Name:       WP Electronic Press Kit
  * Plugin URI:        https://example.com/wp-epk
  * Description:       Manage a complete Electronic Press Kit (bios, photos, audio/video, press, tech rider, contact) for musicians and bands. Display via shortcode [epk id="123"] or on a dedicated single page.
- * Version:           1.0.0
+ * Version:           1.1.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            Tristan
@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Plugin constants.
-define( 'WP_EPK_VERSION', '1.0.0' );
+define( 'WP_EPK_VERSION', '1.1.0' );
 define( 'WP_EPK_FILE', __FILE__ );
 define( 'WP_EPK_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WP_EPK_URL', plugin_dir_url( __FILE__ ) );

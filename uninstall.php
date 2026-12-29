@@ -33,6 +33,8 @@ $meta_keys = array(
 	'_epk_bio_short',
 	'_epk_bio_medium',
 	'_epk_bio_full',
+	'_epk_genres',
+	'_epk_lineup',
 	'_epk_contact_name',
 	'_epk_contact_role',
 	'_epk_contact_email',
@@ -48,6 +50,7 @@ $meta_keys = array(
 	'_epk_tech_rider_id',
 	'_epk_input_list',
 	'_epk_tech_notes',
+	'_epk_outreach_log',
 );
 foreach ( $meta_keys as $key ) {
 	$wpdb->delete( $wpdb->postmeta, array( 'meta_key' => $key ) );
