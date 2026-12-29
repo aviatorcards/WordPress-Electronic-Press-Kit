@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class WP_EPK_REST {
 
-	const NAMESPACE = 'wp-epk/v1';
+	const REST_NAMESPACE = 'wp-epk/v1';
 
 	/**
 	 * Hook into rest_api_init.
@@ -34,7 +34,7 @@ class WP_EPK_REST {
 
 		// GET /wp-epk/v1/artist/{id}/summary — public for published kits only.
 		register_rest_route(
-			self::NAMESPACE,
+			self::REST_NAMESPACE,
 			'/artist/(?P<id>\d+)/summary',
 			array(
 				'methods'             => WP_REST_Server::READABLE,
@@ -53,7 +53,7 @@ class WP_EPK_REST {
 
 		// GET /wp-epk/v1/artist/{id}/outreach — requires edit_posts.
 		register_rest_route(
-			self::NAMESPACE,
+			self::REST_NAMESPACE,
 			'/artist/(?P<id>\d+)/outreach',
 			array(
 				array(
