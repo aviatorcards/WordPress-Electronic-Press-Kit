@@ -3,7 +3,7 @@
  * Plugin Name:       WP Electronic Press Kit
  * Plugin URI:        https://example.com/wp-epk
  * Description:       Manage a complete Electronic Press Kit (bios, photos, audio/video, press, tech rider, contact) for musicians and bands. Display via shortcode [epk id="123"] or on a dedicated single page.
- * Version:           1.1.0
+ * Version:           1.2.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            Tristan
@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Plugin constants.
-define( 'WP_EPK_VERSION', '1.1.0' );
+define( 'WP_EPK_VERSION', '1.2.0' );
 define( 'WP_EPK_FILE', __FILE__ );
 define( 'WP_EPK_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WP_EPK_URL', plugin_dir_url( __FILE__ ) );
@@ -37,6 +37,8 @@ require_once WP_EPK_DIR . 'includes/class-wp-epk-template.php';
 require_once WP_EPK_DIR . 'includes/class-wp-epk-admin.php';
 require_once WP_EPK_DIR . 'includes/class-wp-epk-block.php';
 require_once WP_EPK_DIR . 'includes/class-wp-epk-rest.php';
+require_once WP_EPK_DIR . 'includes/class-wp-epk-settings.php';
+require_once WP_EPK_DIR . 'includes/class-wp-epk-features.php';
 
 /**
  * Activation hook: register CPT then flush rewrite rules so /epk/ permalinks work immediately.

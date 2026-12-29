@@ -4,7 +4,7 @@ Tags: epk, music, press kit, musician, band, booking
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -15,10 +15,12 @@ A complete Electronic Press Kit plugin for musicians and bands. Manage bios, pho
 WP Electronic Press Kit gives you a single place to manage every component a venue or promoter needs to say "yes" in under 30 seconds:
 
 * **Three bio lengths** — elevator pitch, medium, and full — with character counters.
-* **Photo gallery** — drag photos from the WordPress media library; landscape and portrait shots side-by-side.
+* **Photo gallery** — drag photos from the WordPress media library; landscape and portrait shots side-by-side. Optional credits and a downloadable press photo pack.
 * **Audio & video links** — Spotify, Bandcamp, SoundCloud, YouTube, Vimeo. The first link auto-embeds when it comes from a supported host.
 * **Press clippings** — pull-quotes plus links to reviews, interviews, and features.
-* **Notable past shows** — tabular list of dates, venues, cities, and billing.
+* **Upcoming and past shows** — confirmed dates alongside notable past shows.
+* **Copy buttons** — grab the elevator pitch, medium bio, or full bio in one click.
+* **Print / save one-sheet** — a compact layout meant for print or the browser's Save as PDF action.
 * **Social metrics** — show off the impressive numbers, hide the rest.
 * **Tech rider & stage plot** — upload a stage plot image, attach a tech rider PDF, and build a channel-ordered input list.
 * **Contact card** — booking agent, role, email, phone.
@@ -38,6 +40,11 @@ Press kits show up as their own custom post type (`/epk/your-band/`), embeddable
 Available section keys: `bio`, `photos`, `audio`, `video`, `press`, `shows`, `metrics`, `tech`, `contact`, `social`.
 
 Draft, pending, private, and password-protected kits are shown only to users who can read them. The public REST summary follows the same rule.
+
+Optional extras, both off by default:
+
+* **schema.org MusicGroup data and social sharing tags** on public kit pages.
+* **Private share links** for unpublished kits. Anyone with the link can view that kit until the token is rotated or the setting is turned off.
 
 = PHP =
 
@@ -66,6 +73,14 @@ Two ways: drop a `single-epk_artist.php` into your theme, or copy `templates/sin
 
 == Changelog ==
 
+= 1.2.0 =
+* Add a print / save-as-PDF one-sheet view.
+* Add photo credits and a downloadable press photo pack.
+* Show upcoming shows alongside notable past shows.
+* Add copy buttons for the three bios.
+* Optional schema.org MusicGroup data and social sharing tags, off by default.
+* Optional private share links for unpublished kits, off by default.
+
 = 1.1.0 =
 * Tested with WordPress 7.2 and PHP 7.4 through 8.6.
 * Tightened access checks so unpublished, private, and password-protected kits are not exposed through the shortcode, block, or public REST summary.
@@ -78,6 +93,9 @@ Two ways: drop a `single-epk_artist.php` into your theme, or copy `templates/sin
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.2.0 =
+Adds promoter and journalist tools. Existing kits keep working. Optional public extras stay off until you enable them.
 
 = 1.1.0 =
 Compatibility and security update for current WordPress. Existing kits keep the same post type, meta keys, and shortcode attributes.

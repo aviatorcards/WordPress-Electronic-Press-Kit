@@ -117,3 +117,12 @@
 .epk-repeater-table select.widefat {
 	min-width: 90px;
 }
+
+.epk-photo-credits {
+	margin-top: 12px;
+}
+.epk-photo-credit-row label {
+	display: block;
+	font-weight: 600;
+	margin-bottom: 4px;
+}

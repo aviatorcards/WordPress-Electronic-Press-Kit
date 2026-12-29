@@ -40,8 +40,11 @@ $meta_keys = array(
 	'_epk_contact_email',
 	'_epk_contact_phone',
 	'_epk_photo_ids',
+	'_epk_photo_credits',
 	'_epk_press_clippings',
 	'_epk_notable_shows',
+	'_epk_upcoming_shows',
+	'_epk_share_token',
 	'_epk_audio_links',
 	'_epk_video_links',
 	'_epk_social_links',
@@ -55,3 +58,6 @@ $meta_keys = array(
 foreach ( $meta_keys as $key ) {
 	$wpdb->delete( $wpdb->postmeta, array( 'meta_key' => $key ) );
 }
+
+delete_option( 'wp_epk_enable_schema' );
+delete_option( 'wp_epk_enable_share_links' );

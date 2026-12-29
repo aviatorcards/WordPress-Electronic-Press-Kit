@@ -52,6 +52,8 @@ final class WP_EPK {
 		WP_EPK_Admin::init();
 		WP_EPK_Block::init();
 		WP_EPK_REST::init();
+		WP_EPK_Settings::init();
+		WP_EPK_Features::init();
 	}
 
 	/**
@@ -70,11 +72,15 @@ final class WP_EPK {
 			return false;
 		}
 
-		if ( post_password_required( $post ) ) {
+		if ( post_password_required( $post ) && ! WP_EPK_Features::share_token_allows( $post ) ) {
 			return false;
 		}
 
 		if ( is_post_publicly_viewable( $post ) ) {
+			return true;
+		}
+
+		if ( WP_EPK_Features::share_token_allows( $post ) ) {
 			return true;
 		}
 
@@ -182,8 +188,11 @@ final class WP_EPK {
 			'_epk_contact_phone',
 			// Media library / press / shows / tracks.
 			'_epk_photo_ids',
+			'_epk_photo_credits',
 			'_epk_press_clippings',
 			'_epk_notable_shows',
+			'_epk_upcoming_shows',
+			'_epk_share_token',
 			'_epk_audio_links',
 			'_epk_video_links',
 			'_epk_social_links',

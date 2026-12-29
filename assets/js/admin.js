@@ -141,6 +141,7 @@
 					);
 				});
 				$('#epk_photo_ids').val(ids.join(','));
+				syncPhotoCredits();
 			});
 			// Pre-select existing photos.
 			photoFrame.on('open', function () {
@@ -161,12 +162,47 @@
 			$(this).closest('.epk-photo-item').remove();
 			var current = ($('#epk_photo_ids').val() || '').split(',').filter(Boolean);
 			$('#epk_photo_ids').val(current.filter(function (i) { return i !== id; }).join(','));
+			syncPhotoCredits();
 		});
 
 		// Clear all photos.
 		$('#epk_photo_clear').on('click', function () {
 			$('#epk_photo_preview').empty();
 			$('#epk_photo_ids').val('');
+			syncPhotoCredits();
+		});
+
+		function readCredits() {
+			var raw = $('#epk_photo_credits_data').val();
+			var credits = {};
+			try { credits = raw ? JSON.parse(raw) : {}; } catch (e) { credits = {}; }
+			if (!credits || typeof credits !== 'object' || Array.isArray(credits)) credits = {};
+			return credits;
+		}
+
+		function syncPhotoCredits() {
+			var ids = ($('#epk_photo_ids').val() || '').split(',').filter(Boolean);
+			var credits = readCredits();
+			$('#epk_photo_credits .epk-photo-credit').each(function () {
+				credits[$(this).data('id')] = $(this).val() || '';
+			});
+			var $wrap = $('#epk_photo_credits');
+			$wrap.find('.epk-photo-credit-row').remove();
+			var next = {};
+			ids.forEach(function (id) {
+				next[id] = credits[id] || '';
+				var $row = $('<p class="epk-photo-credit-row">').attr('data-id', id);
+				$row.append($('<label>').attr('for', 'epk_photo_credit_' + id).text('Credit for photo #' + id));
+				$row.append($('<input type="text" class="widefat epk-photo-credit">').attr({ id: 'epk_photo_credit_' + id, 'data-id': id }).val(next[id]));
+				$wrap.append($row);
+			});
+			$('#epk_photo_credits_data').val(JSON.stringify(next));
+		}
+
+		$(document).on('input', '.epk-photo-credit', function () {
+			var credits = readCredits();
+			credits[$(this).data('id')] = $(this).val() || '';
+			$('#epk_photo_credits_data').val(JSON.stringify(credits));
 		});
 
 		/* ------------------------------------------------------------------
