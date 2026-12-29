@@ -40,6 +40,7 @@ class WP_EPK_Meta {
 		add_meta_box( 'epk_contact', __( '6. Contact Information', 'wp-epk' ), array( __CLASS__, 'render_contact' ), WP_EPK_CPT, 'side', 'high' );
 		add_meta_box( 'epk_social', __( 'Social Media Links', 'wp-epk' ), array( __CLASS__, 'render_social_links' ), WP_EPK_CPT, 'side', 'default' );
 		add_meta_box( 'epk_outreach', __( '7. Outreach / Gigs Contacted', 'wp-epk' ), array( __CLASS__, 'render_outreach' ), WP_EPK_CPT, 'normal', 'low' );
+		add_meta_box( 'epk_share', __( 'Private Share Link', 'wp-epk' ), array( __CLASS__, 'render_share' ), WP_EPK_CPT, 'side', 'default' );
 	}
 
 	/* ----------------------------------------------------------------------
@@ -138,6 +139,29 @@ class WP_EPK_Meta {
 			?>
 		</div>
 		<?php
+		$credits = get_post_meta( $post->ID, '_epk_photo_credits', true );
+		$credits = is_array( $credits ) ? $credits : array();
+		?>
+		<div id="epk_photo_credits" class="epk-photo-credits">
+			<p class="description"><?php esc_html_e( 'Optional photo credits for the press photo pack. These appear with the gallery and in CREDITS.txt.', 'wp-epk' ); ?></p>
+			<?php foreach ( $ids as $id ) : ?>
+				<?php
+				$id     = absint( $id );
+				$credit = isset( $credits[ $id ] ) ? $credits[ $id ] : ( isset( $credits[ (string) $id ] ) ? $credits[ (string) $id ] : '' );
+				?>
+				<p class="epk-photo-credit-row" data-id="<?php echo esc_attr( $id ); ?>">
+					<label for="epk_photo_credit_<?php echo esc_attr( $id ); ?>">
+						<?php
+						/* translators: %d: attachment ID */
+						echo esc_html( sprintf( __( 'Credit for photo #%d', 'wp-epk' ), $id ) );
+						?>
+					</label>
+					<input type="text" class="widefat epk-photo-credit" id="epk_photo_credit_<?php echo esc_attr( $id ); ?>" data-id="<?php echo esc_attr( $id ); ?>" value="<?php echo esc_attr( $credit ); ?>">
+				</p>
+			<?php endforeach; ?>
+		</div>
+		<input type="hidden" id="epk_photo_credits_data" name="epk_photo_credits" value="<?php echo esc_attr( wp_json_encode( $credits ) ); ?>">
+		<?php
 	}
 
 	/**
@@ -205,6 +229,24 @@ class WP_EPK_Meta {
 			),
 			$press,
 			__( 'Add Press Clipping', 'wp-epk' )
+		);
+		?>
+
+		<h3><?php esc_html_e( 'Upcoming Shows', 'wp-epk' ); ?></h3>
+		<p class="description"><?php esc_html_e( 'List confirmed dates a venue or promoter can use right away.', 'wp-epk' ); ?></p>
+		<?php
+		$upcoming = get_post_meta( $post->ID, '_epk_upcoming_shows', true );
+		$upcoming = is_array( $upcoming ) ? $upcoming : array();
+		self::render_repeater(
+			'epk_upcoming_shows',
+			array(
+				array( 'key' => 'date',       'label' => __( 'Date',                  'wp-epk' ), 'type' => 'date' ),
+				array( 'key' => 'venue',      'label' => __( 'Venue',                 'wp-epk' ), 'type' => 'text' ),
+				array( 'key' => 'city',       'label' => __( 'City',                  'wp-epk' ), 'type' => 'text' ),
+				array( 'key' => 'supporting', 'label' => __( 'Supporting / Billing',  'wp-epk' ), 'type' => 'text' ),
+			),
+			$upcoming,
+			__( 'Add Upcoming Show', 'wp-epk' )
 		);
 		?>
 
@@ -370,6 +412,32 @@ class WP_EPK_Meta {
 		);
 	}
 
+	/**
+	 * Sidebar box for private share links. Hidden unless the setting is on.
+	 *
+	 * @param WP_Post $post Current post.
+	 */
+	public static function render_share( $post ) {
+		if ( ! WP_EPK_Settings::share_enabled() ) {
+			echo '<p class="description">' . esc_html__( 'Private share links are off. Enable them under Press Kits → Settings.', 'wp-epk' ) . '</p>';
+			return;
+		}
+
+		$url = WP_EPK_Features::get_share_url( $post->ID );
+		?>
+		<p class="description"><?php esc_html_e( 'Anyone with this link can view the kit, including while it is unpublished. Rotate the token if the link should stop working.', 'wp-epk' ); ?></p>
+		<p>
+			<input type="text" class="widefat" readonly value="<?php echo esc_attr( $url ); ?>" onclick="this.select();">
+		</p>
+		<p>
+			<label>
+				<input type="checkbox" name="epk_rotate_share_token" value="1">
+				<?php esc_html_e( 'Rotate token on save', 'wp-epk' ); ?>
+			</label>
+		</p>
+		<?php
+	}
+
 	/* ----------------------------------------------------------------------
 	 * SHARED RENDER HELPERS
 	 * ------------------------------------------------------------------- */
@@ -510,7 +578,31 @@ class WP_EPK_Meta {
 		self::save_repeater( $post_id, '_epk_audio_links',      'epk_audio_links',      array( 'label', 'url' ) );
 		self::save_repeater( $post_id, '_epk_video_links',      'epk_video_links',      array( 'label', 'url' ) );
 		self::save_repeater( $post_id, '_epk_press_clippings',  'epk_press_clippings',  array( 'source', 'headline', 'url', 'quote', 'date' ) );
+		self::save_repeater( $post_id, '_epk_upcoming_shows',   'epk_upcoming_shows',   array( 'date', 'venue', 'city', 'supporting' ) );
 		self::save_repeater( $post_id, '_epk_notable_shows',    'epk_notable_shows',    array( 'date', 'venue', 'city', 'supporting' ) );
+
+		if ( isset( $_POST['epk_photo_credits'] ) ) {
+			$raw     = wp_unslash( $_POST['epk_photo_credits'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+			$decoded = json_decode( is_string( $raw ) ? $raw : '', true );
+			$clean   = array();
+			if ( is_array( $decoded ) ) {
+				foreach ( $decoded as $photo_id => $credit ) {
+					$photo_id = absint( $photo_id );
+					if ( $photo_id && WP_EPK::is_usable_attachment( $photo_id, 'image' ) ) {
+						$clean[ $photo_id ] = sanitize_text_field( (string) $credit );
+					}
+				}
+			}
+			update_post_meta( $post_id, '_epk_photo_credits', $clean );
+		}
+
+		if ( WP_EPK_Settings::share_enabled() ) {
+			if ( ! empty( $_POST['epk_rotate_share_token'] ) ) {
+				update_post_meta( $post_id, '_epk_share_token', wp_generate_password( 32, false, false ) );
+			} else {
+				WP_EPK_Features::get_or_create_share_token( $post_id );
+			}
+		}
 		self::save_repeater( $post_id, '_epk_social_metrics',   'epk_social_metrics',   array( 'label', 'value' ) );
 		self::save_repeater( $post_id, '_epk_input_list',       'epk_input_list',       array( 'channel', 'source', 'mic', 'notes' ) );
 

@@ -23,6 +23,20 @@ class WP_EPK_Template {
 
 		// Frontend assets.
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'enqueue_assets' ) );
+		add_filter( 'body_class', array( __CLASS__, 'body_class' ) );
+	}
+
+	/**
+	 * Add a body class for the one-sheet layout.
+	 *
+	 * @param array $classes Body classes.
+	 * @return array
+	 */
+	public static function body_class( $classes ) {
+		if ( WP_EPK_Features::is_onesheet_request() ) {
+			$classes[] = 'epk-onesheet-view';
+		}
+		return $classes;
 	}
 
 	/**
@@ -120,7 +134,11 @@ class WP_EPK_Template {
 		}
 		$sections = array_flip( $sections );
 
-		echo '<div class="epk" id="epk-' . esc_attr( $post_id ) . '">';
+		$onesheet = WP_EPK_Features::is_onesheet_request();
+		echo '<div class="epk' . ( $onesheet ? ' epk-onesheet' : '' ) . '" id="epk-' . esc_attr( $post_id ) . '">';
+		if ( $onesheet ) {
+			echo '<p class="epk-onesheet-banner">' . esc_html__( 'One-sheet view. Use your browser’s Print command and choose Save as PDF.', 'wp-epk' ) . '</p>';
+		}
 
 		echo '<header class="epk-header">';
 		echo '<h2 class="epk-title">' . esc_html( get_the_title( $post_id ) ) . '</h2>';
@@ -132,7 +150,12 @@ class WP_EPK_Template {
 
 		// Quick action bar — print + download anchor.
 		echo '<div class="epk-actions">';
-		echo '<button type="button" class="epk-print" onclick="window.print()">' . esc_html__( 'Print this Press Kit', 'wp-epk' ) . '</button>';
+		echo '<button type="button" class="epk-print">' . esc_html__( 'Print this Press Kit', 'wp-epk' ) . '</button>';
+		$onesheet_url = add_query_arg( 'epk_onesheet', '1', get_permalink( $post_id ) );
+		if ( WP_EPK_Features::requested_share_token() ) {
+			$onesheet_url = add_query_arg( 'epk_share', WP_EPK_Features::requested_share_token(), $onesheet_url );
+		}
+		echo ' <a class="epk-onesheet-link" href="' . esc_url( $onesheet_url ) . '">' . esc_html__( 'Print / save one-sheet', 'wp-epk' ) . '</a>';
 		$rider_id = absint( get_post_meta( $post_id, '_epk_tech_rider_id', true ) );
 		if ( WP_EPK::is_usable_attachment( $rider_id ) ) {
 			$url = wp_get_attachment_url( $rider_id );
@@ -173,7 +196,10 @@ class WP_EPK_Template {
 		echo '<h3>' . esc_html__( 'About', 'wp-epk' ) . '</h3>';
 
 		if ( $short ) {
-			echo '<p class="epk-bio-short">' . esc_html( $short ) . '</p>';
+			echo '<div class="epk-bio-copy-row">';
+			echo '<p class="epk-bio-short" id="epk-bio-short-' . esc_attr( $post_id ) . '">' . esc_html( $short ) . '</p>';
+			echo '<button type="button" class="epk-copy" data-copy-target="epk-bio-short-' . esc_attr( $post_id ) . '">' . esc_html__( 'Copy', 'wp-epk' ) . '</button>';
+			echo '</div>';
 		}
 
 		if ( $medium || $full ) {
@@ -181,13 +207,19 @@ class WP_EPK_Template {
 			if ( $medium ) {
 				echo '<details class="epk-bio-block" open>';
 				echo '<summary>' . esc_html__( 'Short Bio', 'wp-epk' ) . '</summary>';
-				echo '<div class="epk-bio-medium">' . wpautop( esc_html( $medium ) ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped — esc_html before wpautop.
+				echo '<div class="epk-bio-copy-row">';
+				echo '<div class="epk-bio-medium" id="epk-bio-medium-' . esc_attr( $post_id ) . '">' . wpautop( esc_html( $medium ) ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped — esc_html before wpautop.
+				echo '<button type="button" class="epk-copy" data-copy-target="epk-bio-medium-' . esc_attr( $post_id ) . '">' . esc_html__( 'Copy', 'wp-epk' ) . '</button>';
+				echo '</div>';
 				echo '</details>';
 			}
 			if ( $full ) {
 				echo '<details class="epk-bio-block">';
 				echo '<summary>' . esc_html__( 'Full Bio', 'wp-epk' ) . '</summary>';
-				echo '<div class="epk-bio-full">' . wp_kses_post( $full ) . '</div>';
+				echo '<div class="epk-bio-copy-row">';
+				echo '<div class="epk-bio-full" id="epk-bio-full-' . esc_attr( $post_id ) . '">' . wp_kses_post( $full ) . '</div>';
+				echo '<button type="button" class="epk-copy" data-copy-target="epk-bio-full-' . esc_attr( $post_id ) . '">' . esc_html__( 'Copy', 'wp-epk' ) . '</button>';
+				echo '</div>';
 				echo '</details>';
 			}
 			echo '</div>';
@@ -200,8 +232,15 @@ class WP_EPK_Template {
 		if ( empty( $ids ) || ! is_array( $ids ) ) {
 			return;
 		}
+		$credits = get_post_meta( $post_id, '_epk_photo_credits', true );
+		$credits = is_array( $credits ) ? $credits : array();
 		echo '<section class="epk-section epk-section-photos">';
 		echo '<h3>' . esc_html__( 'Photos', 'wp-epk' ) . '</h3>';
+		$pack_url = add_query_arg( 'epk_photo_pack', $post_id, get_permalink( $post_id ) );
+		if ( WP_EPK_Features::requested_share_token() ) {
+			$pack_url = add_query_arg( 'epk_share', WP_EPK_Features::requested_share_token(), $pack_url );
+		}
+		echo '<p><a class="epk-photo-pack" href="' . esc_url( $pack_url ) . '">' . esc_html__( 'Download press photo pack', 'wp-epk' ) . '</a></p>';
 		echo '<div class="epk-photo-gallery">';
 		foreach ( $ids as $id ) {
 			$id = absint( $id );
@@ -211,10 +250,16 @@ class WP_EPK_Template {
 			$full  = wp_get_attachment_image_url( $id, 'full' );
 			$thumb = wp_get_attachment_image( $id, 'medium_large', false, array( 'class' => 'epk-gallery-img', 'loading' => 'lazy' ) );
 			if ( $full && $thumb ) {
+				$credit = isset( $credits[ $id ] ) ? $credits[ $id ] : ( isset( $credits[ (string) $id ] ) ? $credits[ (string) $id ] : '' );
+				echo '<figure class="epk-gallery-figure">';
 				echo '<a href="' . esc_url( $full ) . '" class="epk-gallery-link" target="_blank" rel="noopener">';
 				echo $thumb; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped — escaped by WP.
 				echo '<span class="epk-download-hint">' . esc_html__( 'Open / download full-resolution', 'wp-epk' ) . '</span>';
 				echo '</a>';
+				if ( $credit ) {
+					echo '<figcaption class="epk-photo-credit">' . esc_html( $credit ) . '</figcaption>';
+				}
+				echo '</figure>';
 			}
 		}
 		echo '</div>';
@@ -291,12 +336,31 @@ class WP_EPK_Template {
 	}
 
 	private static function section_shows( $post_id ) {
-		$rows = get_post_meta( $post_id, '_epk_notable_shows', true );
-		if ( empty( $rows ) || ! is_array( $rows ) ) {
+		$upcoming = get_post_meta( $post_id, '_epk_upcoming_shows', true );
+		$past     = get_post_meta( $post_id, '_epk_notable_shows', true );
+		$upcoming = ( ! empty( $upcoming ) && is_array( $upcoming ) ) ? $upcoming : array();
+		$past     = ( ! empty( $past ) && is_array( $past ) ) ? $past : array();
+		if ( empty( $upcoming ) && empty( $past ) ) {
 			return;
 		}
-		echo '<section class="epk-section epk-section-shows">';
-		echo '<h3>' . esc_html__( 'Notable Shows', 'wp-epk' ) . '</h3>';
+		if ( ! empty( $upcoming ) ) {
+			self::render_shows_table( $upcoming, __( 'Upcoming Shows', 'wp-epk' ), 'upcoming' );
+		}
+		if ( ! empty( $past ) ) {
+			self::render_shows_table( $past, __( 'Notable Shows', 'wp-epk' ), 'past' );
+		}
+	}
+
+	/**
+	 * Render a shows table.
+	 *
+	 * @param array  $rows    Show rows.
+	 * @param string $heading Section heading.
+	 * @param string $variant CSS variant.
+	 */
+	private static function render_shows_table( $rows, $heading, $variant ) {
+		echo '<section class="epk-section epk-section-shows epk-section-shows-' . esc_attr( $variant ) . '">';
+		echo '<h3>' . esc_html( $heading ) . '</h3>';
 		echo '<table class="epk-shows-table"><thead><tr>';
 		echo '<th>' . esc_html__( 'Date', 'wp-epk' ) . '</th>';
 		echo '<th>' . esc_html__( 'Venue', 'wp-epk' ) . '</th>';
