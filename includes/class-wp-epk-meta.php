@@ -426,7 +426,8 @@ class WP_EPK_Meta {
 				$preview = wp_get_attachment_image( $value_id, 'medium' );
 			} else {
 				$url      = wp_get_attachment_url( $value_id );
-				$filename = basename( get_attached_file( $value_id ) );
+				$file     = get_attached_file( $value_id );
+				$filename = ( is_string( $file ) && '' !== $file ) ? basename( $file ) : (string) $url;
 				$preview  = '<a href="' . esc_url( $url ) . '" target="_blank" rel="noopener">' . esc_html( $filename ) . '</a>';
 			}
 		}
@@ -457,7 +458,10 @@ class WP_EPK_Meta {
 		if ( ! isset( $_POST[ self::NONCE_FIELD ] ) ) {
 			return;
 		}
-		if ( ! wp_verify_nonce( sanitize_key( wp_unslash( $_POST[ self::NONCE_FIELD ] ) ), self::NONCE_ACTION ) ) {
+		$nonce = isset( $_POST[ self::NONCE_FIELD ] ) && is_string( $_POST[ self::NONCE_FIELD ] )
+			? sanitize_text_field( wp_unslash( $_POST[ self::NONCE_FIELD ] ) )
+			: '';
+		if ( ! wp_verify_nonce( $nonce, self::NONCE_ACTION ) ) {
 			return;
 		}
 		if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) {
@@ -489,12 +493,17 @@ class WP_EPK_Meta {
 		// Photos — comma-separated list of attachment IDs.
 		if ( isset( $_POST['epk_photo_ids'] ) ) {
 			$raw_ids = sanitize_text_field( wp_unslash( $_POST['epk_photo_ids'] ) );
-			$ids     = array_filter( array_map( 'absint', explode( ',', $raw_ids ) ) );
+			$ids     = array();
+			foreach ( array_filter( array_map( 'absint', explode( ',', $raw_ids ) ) ) as $photo_id ) {
+				if ( WP_EPK::is_usable_attachment( $photo_id, 'image' ) ) {
+					$ids[] = $photo_id;
+				}
+			}
 			update_post_meta( $post_id, '_epk_photo_ids', array_values( $ids ) );
 		}
 
 		// Single-attachment fields.
-		self::save_attachment_id( $post_id, '_epk_stage_plot_id', 'epk_stage_plot_id' );
+		self::save_attachment_id( $post_id, '_epk_stage_plot_id', 'epk_stage_plot_id', 'image' );
 		self::save_attachment_id( $post_id, '_epk_tech_rider_id', 'epk_tech_rider_id' );
 
 		// Repeaters — JSON-encoded.
@@ -547,10 +556,10 @@ class WP_EPK_Meta {
 		}
 	}
 
-	private static function save_attachment_id( $post_id, $meta_key, $field ) {
+	private static function save_attachment_id( $post_id, $meta_key, $field, $kind = '' ) {
 		if ( isset( $_POST[ $field ] ) ) {
-			$id = absint( $_POST[ $field ] );
-			if ( $id ) {
+			$id = absint( wp_unslash( $_POST[ $field ] ) );
+			if ( $id && WP_EPK::is_usable_attachment( $id, $kind ) ) {
 				update_post_meta( $post_id, $meta_key, $id );
 			} else {
 				delete_post_meta( $post_id, $meta_key );

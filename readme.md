@@ -2,9 +2,9 @@
 Contributors: tristan
 Tags: epk, music, press kit, musician, band, booking
 Requires at least: 6.0
-Tested up to: 6.5
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,7 +16,7 @@ WP Electronic Press Kit gives you a single place to manage every component a ven
 
 * **Three bio lengths** — elevator pitch, medium, and full — with character counters.
 * **Photo gallery** — drag photos from the WordPress media library; landscape and portrait shots side-by-side.
-* **Audio & video links** — Spotify, Bandcamp, SoundCloud, YouTube, Vimeo. The first link auto-embeds.
+* **Audio & video links** — Spotify, Bandcamp, SoundCloud, YouTube, Vimeo. The first link auto-embeds when it comes from a supported host.
 * **Press clippings** — pull-quotes plus links to reviews, interviews, and features.
 * **Notable past shows** — tabular list of dates, venues, cities, and billing.
 * **Social metrics** — show off the impressive numbers, hide the rest.
@@ -37,6 +37,12 @@ Press kits show up as their own custom post type (`/epk/your-band/`), embeddable
 
 Available section keys: `bio`, `photos`, `audio`, `video`, `press`, `shows`, `metrics`, `tech`, `contact`, `social`.
 
+Draft, pending, private, and password-protected kits are shown only to users who can read them. The public REST summary follows the same rule.
+
+= PHP =
+
+This plugin requires PHP 7.4 or later, matching WordPress. Run a PHP build that currently receives security fixes from PHP.net or from your Linux distribution. Some distributions backport security patches onto older PHP streams and keep the original version number, so check the package version from your vendor rather than treating an older `php -v` string as unpatched. Updating this plugin does not patch PHP itself.
+
 == Installation ==
 
 1. Upload the `wp-epk` folder to `/wp-content/plugins/`.
@@ -52,7 +58,7 @@ Yes — each press kit is its own post.
 
 = Can I keep a press kit private? =
 
-Set the post status to **Private** or **Password Protected** in the publish box, or change the rewrite slug via the `wp_epk_rewrite_slug` filter.
+Set the post status to **Private** or **Password Protected** in the publish box, or change the rewrite slug via the `wp_epk_rewrite_slug` filter. Unpublished, private, and password-protected kits are not rendered by the shortcode or public REST summary for visitors who cannot read them.
 
 = How do I theme this? =
 
@@ -60,10 +66,18 @@ Two ways: drop a `single-epk_artist.php` into your theme, or copy `templates/sin
 
 == Changelog ==
 
+= 1.1.0 =
+* Tested with WordPress 7.2 and PHP 7.4 through 8.6.
+* Tightened access checks so unpublished, private, and password-protected kits are not exposed through the shortcode, block, or public REST summary.
+* Restricted automatic embeds to supported music and video hosts.
+* Validated media-library attachments when saving and rendering kits.
+* Completed uninstall cleanup for remaining plugin meta keys.
+* Removed tracked `.DS_Store` files.
+
 = 1.0.0 =
 * Initial release.
 
 == Upgrade Notice ==
 
-= 1.0.0 =
-First release.
+= 1.1.0 =
+Compatibility and security update for current WordPress. Existing kits keep the same post type, meta keys, and shortcode attributes.

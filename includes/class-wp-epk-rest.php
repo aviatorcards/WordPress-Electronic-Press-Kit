@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class WP_EPK_REST {
 
-	const NAMESPACE = 'wp-epk/v1';
+	const REST_NAMESPACE = 'wp-epk/v1';
 
 	/**
 	 * Hook into rest_api_init.
@@ -32,14 +32,14 @@ class WP_EPK_REST {
 	 */
 	public static function register_routes() {
 
-		// GET /wp-epk/v1/artist/{id}/summary — public, read-only.
+		// GET /wp-epk/v1/artist/{id}/summary — public for published kits only.
 		register_rest_route(
-			self::NAMESPACE,
+			self::REST_NAMESPACE,
 			'/artist/(?P<id>\d+)/summary',
 			array(
 				'methods'             => WP_REST_Server::READABLE,
 				'callback'            => array( __CLASS__, 'get_summary' ),
-				'permission_callback' => '__return_true',
+				'permission_callback' => array( __CLASS__, 'can_view_summary' ),
 				'args'                => array(
 					'id' => array(
 						'validate_callback' => function ( $param ) {
@@ -53,7 +53,7 @@ class WP_EPK_REST {
 
 		// GET /wp-epk/v1/artist/{id}/outreach — requires edit_posts.
 		register_rest_route(
-			self::NAMESPACE,
+			self::REST_NAMESPACE,
 			'/artist/(?P<id>\d+)/outreach',
 			array(
 				array(
@@ -75,6 +75,26 @@ class WP_EPK_REST {
 	/* ------------------------------------------------------------------
 	 * PERMISSION HELPERS
 	 * ---------------------------------------------------------------- */
+
+	/**
+	 * Allow the summary when the kit is publicly viewable, or the current user can read it.
+	 *
+	 * Unpublished, private, and password-protected kits are not exposed to anonymous clients.
+	 *
+	 * @param WP_REST_Request $request Request object.
+	 * @return bool|WP_Error
+	 */
+	public static function can_view_summary( $request ) {
+		$post_id = absint( $request->get_param( 'id' ) );
+		$post    = get_post( $post_id );
+		if ( ! $post || WP_EPK_CPT !== $post->post_type ) {
+			return new WP_Error( 'rest_not_found', __( 'Artist not found.', 'wp-epk' ), array( 'status' => 404 ) );
+		}
+		if ( ! WP_EPK::current_user_can_view( $post ) ) {
+			return new WP_Error( 'rest_forbidden', __( 'This press kit is not available.', 'wp-epk' ), array( 'status' => rest_authorization_required_code() ) );
+		}
+		return true;
+	}
 
 	/**
 	 * Check the current user can edit the requested post.
@@ -130,8 +150,8 @@ class WP_EPK_REST {
 			return new WP_Error( 'rest_not_found', __( 'Artist not found.', 'wp-epk' ), array( 'status' => 404 ) );
 		}
 
-		if ( 'publish' !== $post->post_status ) {
-			return new WP_Error( 'rest_not_published', __( 'This press kit is not published.', 'wp-epk' ), array( 'status' => 403 ) );
+		if ( ! WP_EPK::current_user_can_view( $post ) ) {
+			return new WP_Error( 'rest_forbidden', __( 'This press kit is not available.', 'wp-epk' ), array( 'status' => rest_authorization_required_code() ) );
 		}
 
 		$data = self::build_summary( $post_id, $post );

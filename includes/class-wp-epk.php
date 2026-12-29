@@ -55,6 +55,93 @@ final class WP_EPK {
 	}
 
 	/**
+	 * Whether the current viewer may see a press kit's public content.
+	 *
+	 * Published kits are visible unless they are password-protected and the
+	 * password has not been supplied. Drafts, pending, private, and other
+	 * non-public statuses require read_post. Unknown IDs are not viewable.
+	 *
+	 * @param int|WP_Post $post Post ID or object.
+	 * @return bool
+	 */
+	public static function current_user_can_view( $post ) {
+		$post = get_post( $post );
+		if ( ! $post || WP_EPK_CPT !== $post->post_type ) {
+			return false;
+		}
+
+		if ( post_password_required( $post ) ) {
+			return false;
+		}
+
+		if ( is_post_publicly_viewable( $post ) ) {
+			return true;
+		}
+
+		return current_user_can( 'read_post', $post->ID );
+	}
+
+	/**
+	 * Hosts whose URLs may be passed to oEmbed discovery.
+	 *
+	 * Arbitrary URLs are not fetched, which avoids turning saved links into
+	 * unexpected outbound requests.
+	 *
+	 * @param string $url Candidate URL.
+	 * @return bool
+	 */
+	public static function is_allowed_embed_url( $url ) {
+		$url = esc_url_raw( $url );
+		if ( ! $url ) {
+			return false;
+		}
+
+		$host = wp_parse_url( $url, PHP_URL_HOST );
+		if ( ! is_string( $host ) || '' === $host ) {
+			return false;
+		}
+
+		$host    = strtolower( $host );
+		$allowed = array(
+			'youtube.com',
+			'youtu.be',
+			'vimeo.com',
+			'spotify.com',
+			'soundcloud.com',
+			'bandcamp.com',
+			'music.apple.com',
+		);
+
+		foreach ( $allowed as $domain ) {
+			if ( $host === $domain || substr( $host, -1 * ( strlen( $domain ) + 1 ) ) === '.' . $domain ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Whether an attachment ID refers to an existing attachment the current user can use.
+	 *
+	 * @param int    $attachment_id Attachment ID.
+	 * @param string $kind          Optional. 'image' to require an image attachment.
+	 * @return bool
+	 */
+	public static function is_usable_attachment( $attachment_id, $kind = '' ) {
+		$attachment_id = absint( $attachment_id );
+		if ( ! $attachment_id || 'attachment' !== get_post_type( $attachment_id ) ) {
+			return false;
+		}
+
+		if ( 'image' === $kind && ! wp_attachment_is_image( $attachment_id ) ) {
+			return false;
+		}
+
+		return true;
+	}
+
+	/**
 	 * Helper: get all defined social platforms.
 	 * Centralized so meta box, frontend, and block share one source of truth.
 	 *

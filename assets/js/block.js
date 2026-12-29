@@ -22,7 +22,7 @@
 		var setState = stateHook[1];
 
 		useEffect(function () {
-			wp.apiFetch({ path: '/wp/v2/epk_artist?per_page=100&_fields=id,title' })
+			wp.apiFetch({ path: '/wp/v2/epk_artist?per_page=100&_fields=id,title&status=publish,draft,pending,private,future' })
 				.then(function (kits) {
 					setState({ kits: kits || [], loading: false });
 				})
@@ -36,7 +36,7 @@
 		);
 
 		return el('div', { className: props.className },
-			el(wp.blockEditor.InspectorControls || wp.editor.InspectorControls, null,
+			el(wp.blockEditor.InspectorControls, null,
 				el(PanelBody, { title: __('Press Kit Settings', 'wp-epk'), initialOpen: true },
 					state.loading
 						? el(Spinner, null)

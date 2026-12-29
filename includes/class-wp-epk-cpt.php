@@ -57,6 +57,7 @@ class WP_EPK_CPT_Registrar {
 				'with_front' => false,
 			),
 			'capability_type'    => 'post',
+			'map_meta_cap'       => true,
 			'has_archive'        => true,
 			'hierarchical'       => false,
 			'supports'           => array( 'title', 'editor', 'thumbnail', 'revisions', 'excerpt' ),
